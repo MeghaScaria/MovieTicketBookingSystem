@@ -77,47 +77,74 @@ public sealed class HomeView
 
     private void BookTicket()
     {
+        Console.WriteLine("==========================================");
+        Console.WriteLine("               BOOK TICKET");
+        Console.WriteLine("==========================================");
         Console.WriteLine();
-        Console.WriteLine("----- Book Ticket -----");
 
-        Console.Write("Enter customer name: ");
-        var customerName = Console.ReadLine()?.Trim();
+        string customerName;
 
-        if (string.IsNullOrWhiteSpace(customerName))
+        // Keep asking until a valid name is entered.
+        while (true)
         {
+            Console.Write("Enter customer name: ");
+            customerName = Console.ReadLine()?.Trim() ?? "";
+
+            if (!string.IsNullOrWhiteSpace(customerName))
+            {
+                break;
+            }
+
+            Console.WriteLine("Invalid name. Please enter a valid name.");
+            Console.WriteLine();
+        }
+
+        int customerAge;
+
+        // Keep asking until a valid age is entered.
+        while (true)
+        {
+            Console.Write("Enter customer age: ");
+
+            if (int.TryParse(Console.ReadLine()?.Trim(), out customerAge) &&
+                customerAge >= 1 &&
+                customerAge <= 120)
+            {
+                break;
+            }
+
             Console.WriteLine(
-                "Customer name cannot be empty.");
+                "Invalid age. Please enter an age between 1 and 120.");
 
-            return;
+            Console.WriteLine();
         }
 
-        Console.Write("Enter customer age: ");
-
-        if (!int.TryParse(
-                Console.ReadLine()?.Trim(),
-                out var customerAge))
+        // Keep asking for a seat until the booking succeeds.
+        while (true)
         {
-            Console.WriteLine(
-                "Invalid age. Please enter a valid number.");
+            if (!TryReadSeat(out var row, out var seatNumber))
+            {
+                Console.WriteLine();
+                continue;
+            }
 
-            return;
+            if (_bookingService.BookSeat(
+                    row,
+                    seatNumber,
+                    customerName,
+                    customerAge,
+                    out var message))
+            {
+                Console.WriteLine();
+                Console.WriteLine(message);
+                break;
+            }
+
+            Console.WriteLine();
+            Console.WriteLine(message);
+            Console.WriteLine("Please enter a different seat.");
+            Console.WriteLine();
         }
-
-        if (!TryReadSeat(
-                out var row,
-                out var seatNumber))
-        {
-            return;
-        }
-
-        _bookingService.BookSeat(
-            row,
-            seatNumber,
-            customerName,
-            customerAge,
-            out var message);
-
-        Console.WriteLine(message);
     }
 
     private void CancelTicket()
@@ -235,19 +262,28 @@ public sealed class HomeView
     }
 
     private static bool TryReadSeat(
-        out char row,
-        out int seatNumber)
+    out char row,
+    out int seatNumber)
     {
         row = default;
         seatNumber = default;
 
         Console.Write("Enter row (A-G): ");
 
-        var rowInput =
-            Console.ReadLine()?.Trim();
+        var rowInput = Console.ReadLine()?.Trim();
 
         if (string.IsNullOrWhiteSpace(rowInput) ||
             rowInput.Length != 1)
+        {
+            Console.WriteLine(
+                "Invalid row. Please enter a single letter from A through G.");
+
+            return false;
+        }
+
+        row = char.ToUpperInvariant(rowInput[0]);
+
+        if (row < 'A' || row > 'G')
         {
             Console.WriteLine(
                 "Invalid row. Please enter a row from A through G.");
@@ -255,13 +291,19 @@ public sealed class HomeView
             return false;
         }
 
-        row = rowInput[0];
-
         Console.Write("Enter seat number (1-13): ");
 
         if (!int.TryParse(
                 Console.ReadLine()?.Trim(),
                 out seatNumber))
+        {
+            Console.WriteLine(
+                "Invalid seat number. Please enter a number from 1 through 13.");
+
+            return false;
+        }
+
+        if (seatNumber < 1 || seatNumber > 13)
         {
             Console.WriteLine(
                 "Invalid seat number. Please enter a number from 1 through 13.");
