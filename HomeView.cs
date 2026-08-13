@@ -137,12 +137,20 @@ public sealed class HomeView
 
     private void ViewSeatDetails()
     {
+        Console.WriteLine("==========================================");
+        Console.WriteLine("           VIEW SEAT DETAILS");
+        Console.WriteLine("==========================================");
         Console.WriteLine();
-        Console.WriteLine("----- View Seat Details -----");
 
-        if (!TryReadSeat(
-                out var row,
-                out var seatNumber))
+        Console.WriteLine("              AVAILABILITY");
+        Console.WriteLine();
+
+        ShowAvailability();
+
+        Console.WriteLine();
+        Console.WriteLine("------------------------------------------");
+
+        if (!TryReadSeat(out var row, out var seatNumber))
         {
             return;
         }
@@ -154,19 +162,15 @@ public sealed class HomeView
                 out var message))
         {
             Console.WriteLine();
-            Console.WriteLine(
-                new string('-', 42));
-
-            Console.WriteLine("Seat Details");
-
-            Console.WriteLine(
-                new string('-', 42));
+            Console.WriteLine("------------------------------------------");
+            Console.WriteLine("             SEAT DETAILS");
+            Console.WriteLine("------------------------------------------");
 
             Console.WriteLine(
                 $"Seat           : {seat!.Row}{seat.SeatNumber}");
 
             Console.WriteLine(
-                $"Status         : Booked");
+                "Status         : Booked");
 
             Console.WriteLine(
                 $"Customer Name  : {seat.CustomerName}");
@@ -177,11 +181,11 @@ public sealed class HomeView
             Console.WriteLine(
                 $"Booking Time   : {seat.BookingTime:dd-MMM-yyyy hh:mm tt}");
 
-            Console.WriteLine(
-                new string('-', 42));
+            Console.WriteLine("------------------------------------------");
         }
         else
         {
+            Console.WriteLine();
             Console.WriteLine(message);
         }
     }
