@@ -1,6 +1,7 @@
 public sealed class HomeView
 {
-    private readonly TicketBookingService _bookingService = TicketBookingService.Instance;
+    private readonly TicketBookingService _bookingService =
+        TicketBookingService.Instance;
 
     public void Run()
     {
@@ -9,6 +10,7 @@ public sealed class HomeView
         while (isRunning)
         {
             ShowMenu();
+
             Console.Write("Enter your choice: ");
 
             switch (Console.ReadLine()?.Trim())
@@ -16,18 +18,30 @@ public sealed class HomeView
                 case "1":
                     BookTicket();
                     break;
+
                 case "2":
                     ShowAvailability();
                     break;
+
                 case "3":
                     CancelTicket();
                     break;
+
                 case "4":
-                    isRunning = false;
-                    Console.WriteLine("Thank you for using CineComplex.");
+                    ViewSeatDetails();
                     break;
+
+                case "5":
+                    isRunning = false;
+                    Console.WriteLine(
+                        "Thank you for using CineComplex.");
+
+                    break;
+
                 default:
-                    Console.WriteLine("Invalid menu choice. Please enter a number from 1 to 4.");
+                    Console.WriteLine(
+                        "Invalid menu choice. Please enter a number from 1 to 5.");
+
                     break;
             }
 
@@ -37,29 +51,128 @@ public sealed class HomeView
 
     private static void ShowMenu()
     {
-        Console.WriteLine("Home - CineComplex Movie Ticket Booking");
-        Console.WriteLine(new string('-', 42));
+        Console.WriteLine(
+            "Home - CineComplex Movie Ticket Booking");
+
+        Console.WriteLine(
+            new string('-', 42));
+
         Console.WriteLine("1. Book Ticket");
         Console.WriteLine("2. Show Availability");
         Console.WriteLine("3. Cancel Ticket");
-        Console.WriteLine("4. Exit");
+        Console.WriteLine("4. View Seat Details");
+        Console.WriteLine("5. Exit");
+
         Console.WriteLine();
     }
 
     private void BookTicket()
     {
-        if (TryReadSeat(out var row, out var seatNumber))
+        Console.WriteLine();
+        Console.WriteLine("----- Book Ticket -----");
+
+        Console.Write("Enter customer name: ");
+        var customerName = Console.ReadLine()?.Trim();
+
+        if (string.IsNullOrWhiteSpace(customerName))
         {
-            _bookingService.BookSeat(row, seatNumber, out var message);
-            Console.WriteLine(message);
+            Console.WriteLine(
+                "Customer name cannot be empty.");
+
+            return;
         }
+
+        Console.Write("Enter customer age: ");
+
+        if (!int.TryParse(
+                Console.ReadLine()?.Trim(),
+                out var customerAge))
+        {
+            Console.WriteLine(
+                "Invalid age. Please enter a valid number.");
+
+            return;
+        }
+
+        if (!TryReadSeat(
+                out var row,
+                out var seatNumber))
+        {
+            return;
+        }
+
+        _bookingService.BookSeat(
+            row,
+            seatNumber,
+            customerName,
+            customerAge,
+            out var message);
+
+        Console.WriteLine(message);
     }
 
     private void CancelTicket()
     {
-        if (TryReadSeat(out var row, out var seatNumber))
+        if (TryReadSeat(
+                out var row,
+                out var seatNumber))
         {
-            _bookingService.CancelSeat(row, seatNumber, out var message);
+            _bookingService.CancelSeat(
+                row,
+                seatNumber,
+                out var message);
+
+            Console.WriteLine(message);
+        }
+    }
+
+    private void ViewSeatDetails()
+    {
+        Console.WriteLine();
+        Console.WriteLine("----- View Seat Details -----");
+
+        if (!TryReadSeat(
+                out var row,
+                out var seatNumber))
+        {
+            return;
+        }
+
+        if (_bookingService.TryGetSeat(
+                row,
+                seatNumber,
+                out var seat,
+                out var message))
+        {
+            Console.WriteLine();
+            Console.WriteLine(
+                new string('-', 42));
+
+            Console.WriteLine("Seat Details");
+
+            Console.WriteLine(
+                new string('-', 42));
+
+            Console.WriteLine(
+                $"Seat           : {seat!.Row}{seat.SeatNumber}");
+
+            Console.WriteLine(
+                $"Status         : Booked");
+
+            Console.WriteLine(
+                $"Customer Name  : {seat.CustomerName}");
+
+            Console.WriteLine(
+                $"Customer Age   : {seat.CustomerAge}");
+
+            Console.WriteLine(
+                $"Booking Time   : {seat.BookingTime:dd-MMM-yyyy hh:mm tt}");
+
+            Console.WriteLine(
+                new string('-', 42));
+        }
+        else
+        {
             Console.WriteLine(message);
         }
     }
@@ -67,20 +180,35 @@ public sealed class HomeView
     private void ShowAvailability()
     {
         Console.WriteLine();
+
         Console.Write("      ");
-        for (var seatNumber = 1; seatNumber <= 13; seatNumber++)
+
+        for (var seatNumber = 1;
+             seatNumber <= 13;
+             seatNumber++)
         {
             Console.Write($"{seatNumber,3}");
         }
 
         Console.WriteLine();
 
-        for (var row = 'A'; row <= 'G'; row++)
+        for (var row = 'A';
+             row <= 'G';
+             row++)
         {
             Console.Write($"Row {row} ");
-            for (var seatNumber = 1; seatNumber <= 13; seatNumber++)
+
+            for (var seatNumber = 1;
+                 seatNumber <= 13;
+                 seatNumber++)
             {
-                var symbol = _bookingService.IsSeatBooked(row, seatNumber) ? '-' : 'A';
+                var symbol =
+                    _bookingService.IsSeatBooked(
+                        row,
+                        seatNumber)
+                        ? '-'
+                        : 'A';
+
                 Console.Write($"{symbol,3}");
             }
 
@@ -88,28 +216,43 @@ public sealed class HomeView
         }
 
         Console.WriteLine();
-        Console.WriteLine("A = Available, - = Booked");
+
+        Console.WriteLine(
+            "A = Available, - = Booked");
     }
 
-    private static bool TryReadSeat(out char row, out int seatNumber)
+    private static bool TryReadSeat(
+        out char row,
+        out int seatNumber)
     {
         row = default;
         seatNumber = default;
 
         Console.Write("Enter row (A-G): ");
-        var rowInput = Console.ReadLine()?.Trim();
-        if (string.IsNullOrWhiteSpace(rowInput) || rowInput.Length != 1)
+
+        var rowInput =
+            Console.ReadLine()?.Trim();
+
+        if (string.IsNullOrWhiteSpace(rowInput) ||
+            rowInput.Length != 1)
         {
-            Console.WriteLine("Invalid row. Please enter a row from A through G.");
+            Console.WriteLine(
+                "Invalid row. Please enter a row from A through G.");
+
             return false;
         }
 
         row = rowInput[0];
 
         Console.Write("Enter seat number (1-13): ");
-        if (!int.TryParse(Console.ReadLine()?.Trim(), out seatNumber))
+
+        if (!int.TryParse(
+                Console.ReadLine()?.Trim(),
+                out seatNumber))
         {
-            Console.WriteLine("Invalid seat number. Please enter a number from 1 through 13.");
+            Console.WriteLine(
+                "Invalid seat number. Please enter a number from 1 through 13.");
+
             return false;
         }
 
