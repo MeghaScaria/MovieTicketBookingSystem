@@ -9,6 +9,8 @@ public sealed class HomeView
 
         while (isRunning)
         {
+            Console.Clear();
+
             ShowMenu();
 
             Console.Write("Enter your choice: ");
@@ -16,36 +18,43 @@ public sealed class HomeView
             switch (Console.ReadLine()?.Trim())
             {
                 case "1":
+                    Console.Clear();
                     BookTicket();
+                    Pause();
                     break;
 
                 case "2":
+                    Console.Clear();
                     ShowAvailability();
+                    Pause();
                     break;
 
                 case "3":
+                    Console.Clear();
                     CancelTicket();
+                    Pause();
                     break;
 
                 case "4":
+                    Console.Clear();
                     ViewSeatDetails();
+                    Pause();
                     break;
 
                 case "5":
+                    Console.Clear();
                     isRunning = false;
                     Console.WriteLine(
                         "Thank you for using CineComplex.");
-
                     break;
 
                 default:
+                    Console.Clear();
                     Console.WriteLine(
                         "Invalid menu choice. Please enter a number from 1 to 5.");
-
+                    Pause();
                     break;
             }
-
-            Console.WriteLine();
         }
     }
 
@@ -257,5 +266,11 @@ public sealed class HomeView
         }
 
         return true;
+    }
+    private static void Pause()
+    {
+        Console.WriteLine();
+        Console.WriteLine("Press Enter to return to the main menu...");
+        Console.ReadLine();
     }
 }
