@@ -43,15 +43,25 @@ public sealed class HomeView
 
                 case "5":
                     Console.Clear();
+                    UpdateBookingDetails();
+                    Pause();
+                    break;
+
+                case "6":
+                    Console.Clear();
                     isRunning = false;
+
                     Console.WriteLine(
                         "Thank you for using CineComplex.");
+
                     break;
 
                 default:
                     Console.Clear();
+
                     Console.WriteLine(
-                        "Invalid menu choice. Please enter a number from 1 to 5.");
+                        "Invalid menu choice. Please enter a number from 1 to 6.");
+
                     Pause();
                     break;
             }
@@ -70,7 +80,8 @@ public sealed class HomeView
         Console.WriteLine("2. Show Availability");
         Console.WriteLine("3. Cancel Ticket");
         Console.WriteLine("4. View Seat Details");
-        Console.WriteLine("5. Exit");
+        Console.WriteLine("5. Update Booking Details");
+        Console.WriteLine("6. Exit");
 
         Console.WriteLine();
     }
@@ -312,6 +323,112 @@ public sealed class HomeView
         }
 
         return true;
+    }
+    private void UpdateBookingDetails()
+    {
+        Console.WriteLine("==========================================");
+        Console.WriteLine("          UPDATE BOOKING DETAILS");
+        Console.WriteLine("==========================================");
+        Console.WriteLine();
+
+        Console.WriteLine("              AVAILABILITY");
+        Console.WriteLine();
+
+        ShowAvailability();
+
+        Console.WriteLine();
+        Console.WriteLine("------------------------------------------");
+
+        if (!TryReadSeat(out var row, out var seatNumber))
+        {
+            return;
+        }
+
+        if (!_bookingService.TryGetSeat(
+                row,
+                seatNumber,
+                out var existingSeat,
+                out var message))
+        {
+            Console.WriteLine();
+            Console.WriteLine(message);
+            return;
+        }
+
+        Console.WriteLine();
+        Console.WriteLine("Current Booking Details");
+        Console.WriteLine("------------------------------------------");
+
+        Console.WriteLine(
+            $"Customer Name  : {existingSeat!.CustomerName}");
+
+        Console.WriteLine(
+            $"Customer Age   : {existingSeat.CustomerAge}");
+
+        Console.WriteLine(
+            $"Booking Time   : {existingSeat.BookingTime:dd-MMM-yyyy hh:mm tt}");
+
+        Console.WriteLine("------------------------------------------");
+        Console.WriteLine();
+
+        string customerName;
+
+        while (true)
+        {
+            Console.Write(
+                "Enter new customer name: ");
+
+            customerName =
+                Console.ReadLine()?.Trim() ?? "";
+
+            if (!string.IsNullOrWhiteSpace(customerName))
+            {
+                break;
+            }
+
+            Console.WriteLine(
+                "Invalid name. Please enter a valid name.");
+
+            Console.WriteLine();
+        }
+
+        int customerAge;
+
+        while (true)
+        {
+            Console.Write(
+                "Enter new customer age: ");
+
+            if (int.TryParse(
+                    Console.ReadLine()?.Trim(),
+                    out customerAge) &&
+                customerAge >= 1 &&
+                customerAge <= 120)
+            {
+                break;
+            }
+
+            Console.WriteLine(
+                "Invalid age. Please enter an age between 1 and 120.");
+
+            Console.WriteLine();
+        }
+
+        if (_bookingService.UpdateBookingDetails(
+                row,
+                seatNumber,
+                customerName,
+                customerAge,
+                out message))
+        {
+            Console.WriteLine();
+            Console.WriteLine(message);
+        }
+        else
+        {
+            Console.WriteLine();
+            Console.WriteLine(message);
+        }
     }
     private static void Pause()
     {

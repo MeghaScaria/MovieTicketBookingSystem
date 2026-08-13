@@ -244,6 +244,86 @@ public sealed class TicketBookingService
         return false;
     }
 
+    public bool UpdateBookingDetails(
+    char row,
+    int seatNumber,
+    string customerName,
+    int customerAge,
+    out string message)
+    {
+        if (!TryNormalizeSeat(
+                row,
+                seatNumber,
+                out var normalizedRow,
+                out message))
+        {
+            return false;
+        }
+
+        if (string.IsNullOrWhiteSpace(customerName))
+        {
+            message = "Customer name cannot be empty.";
+            return false;
+        }
+
+        if (customerAge < 1 || customerAge > 120)
+        {
+            message = "Invalid age. Please enter an age between 1 and 120.";
+            return false;
+        }
+
+        var bookedSeats = _bookedSeatsByRow[normalizedRow];
+
+        var currentNode = bookedSeats.Head;
+        var position = 1;
+        var visitedCount = 0;
+
+        while (currentNode is not null &&
+               visitedCount < bookedSeats.Count)
+        {
+            var bookedSeat = currentNode.Data;
+
+            if (bookedSeat.SeatNumber == seatNumber)
+            {
+                var updatedSeat = new Seat(
+                    normalizedRow,
+                    seatNumber,
+                    customerName.Trim(),
+                    customerAge,
+                    bookedSeat.BookingTime);
+
+                var updated = bookedSeats.UpdateNode(
+                    updatedSeat,
+                    position);
+
+                if (!updated)
+                {
+                    message = "Unable to update the booking.";
+                    return false;
+                }
+
+                message =
+                    $"Booking details for seat {normalizedRow}{seatNumber} updated successfully.";
+
+                return true;
+            }
+
+            if (bookedSeat.SeatNumber > seatNumber)
+            {
+                break;
+            }
+
+            currentNode = currentNode.Next;
+            position++;
+            visitedCount++;
+        }
+
+        message =
+            $"Seat {normalizedRow}{seatNumber} is not currently booked.";
+
+        return false;
+    }
+
     private static bool TryNormalizeSeat(
         char row,
         int seatNumber,
