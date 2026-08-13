@@ -11,6 +11,7 @@ public sealed class TicketBookingService
         new(() => new TicketBookingService());
 
     private readonly Dictionary<char, DoublyCircularLinkedList<Seat>> _bookedSeatsByRow;
+    private readonly BookingRepository _bookingRepository;
 
     private TicketBookingService()
     {
@@ -23,6 +24,10 @@ public sealed class TicketBookingService
                 row,
                 new DoublyCircularLinkedList<Seat>());
         }
+
+        _bookingRepository = new BookingRepository();
+
+        LoadBookings();
     }
 
     public static TicketBookingService Instance => LazyInstance.Value;
@@ -91,8 +96,10 @@ public sealed class TicketBookingService
             DateTime.Now);
 
         bookedSeats.InsertInList(
-            newSeat,
-            insertIndex + 1);
+    newSeat,
+    insertIndex + 1);
+
+        SaveBookings();
 
         message =
             $"Seat {normalizedRow}{seatNumber} booked successfully.";
@@ -128,6 +135,8 @@ public sealed class TicketBookingService
             if (bookedSeat.SeatNumber == seatNumber)
             {
                 bookedSeats.DeletListNode(index + 1);
+
+                SaveBookings();
 
                 message =
                     $"Booking for seat {normalizedRow}{seatNumber} cancelled successfully.";
@@ -293,14 +302,16 @@ public sealed class TicketBookingService
                     bookedSeat.BookingTime);
 
                 var updated = bookedSeats.UpdateNode(
-                    updatedSeat,
-                    position);
+                updatedSeat,
+                position);
 
                 if (!updated)
                 {
                     message = "Unable to update the booking.";
                     return false;
                 }
+
+                SaveBookings();
 
                 message =
                     $"Booking details for seat {normalizedRow}{seatNumber} updated successfully.";
@@ -353,5 +364,54 @@ public sealed class TicketBookingService
         message = string.Empty;
 
         return true;
+    }
+
+    private void LoadBookings()
+    {
+        var savedSeats = _bookingRepository.Load();
+
+        foreach (var seat in savedSeats)
+        {
+            var bookedSeats = _bookedSeatsByRow[seat.Row];
+
+            var insertIndex = 0;
+
+            var currentNode = bookedSeats.Head;
+
+            while (currentNode is not null &&
+                   insertIndex < bookedSeats.Count)
+            {
+                if (currentNode.Data.SeatNumber > seat.SeatNumber)
+                {
+                    break;
+                }
+
+                insertIndex++;
+
+                currentNode = currentNode.Next;
+            }
+
+            bookedSeats.InsertInList(
+                seat,
+                insertIndex + 1);
+        }
+    }
+    private void SaveBookings()
+    {
+        var allSeats = new List<Seat>();
+
+        for (var row = FirstRow;
+             row <= LastRow;
+             row++)
+        {
+            var bookedSeats = _bookedSeatsByRow[row];
+
+            foreach (var seat in bookedSeats)
+            {
+                allSeats.Add(seat);
+            }
+        }
+
+        _bookingRepository.Save(allSeats);
     }
 }
