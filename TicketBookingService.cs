@@ -7,13 +7,9 @@ public sealed class TicketBookingService
     private const int FirstSeatNumber = 1;
     private const int LastSeatNumber = 13;
 
-    private static readonly Lazy<TicketBookingService> LazyInstance =
-        new(() => new TicketBookingService());
-
     private readonly Dictionary<char, DoublyCircularLinkedList<Seat>> _bookedSeatsByRow;
     private readonly BookingRepository _bookingRepository;
-
-    private TicketBookingService()
+    public TicketBookingService(BookingRepository bookingRepository)
     {
         _bookedSeatsByRow =
             new Dictionary<char, DoublyCircularLinkedList<Seat>>();
@@ -25,12 +21,10 @@ public sealed class TicketBookingService
                 new DoublyCircularLinkedList<Seat>());
         }
 
-        _bookingRepository = new BookingRepository();
+        _bookingRepository = bookingRepository ?? throw new ArgumentNullException(nameof(bookingRepository));
 
         LoadBookings();
     }
-
-    public static TicketBookingService Instance => LazyInstance.Value;
 
     public bool BookSeat(
         char row,

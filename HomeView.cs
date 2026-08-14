@@ -1,7 +1,11 @@
 public sealed class HomeView
 {
-    private readonly TicketBookingService _bookingService =
-        TicketBookingService.Instance;
+    private readonly TicketBookingService _bookingService;
+
+    public HomeView(TicketBookingService bookingService)
+    {
+        _bookingService = bookingService ?? throw new ArgumentNullException(nameof(bookingService));
+    }
 
     public void Run()
     {

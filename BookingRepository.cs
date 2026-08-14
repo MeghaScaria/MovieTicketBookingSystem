@@ -1,50 +1,89 @@
-﻿using System.Text.Json;
+﻿using System.Linq;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
 public sealed class BookingRepository
 {
-    private readonly string _filePath;
+    private readonly BookingDbContext _context;
 
-    public BookingRepository()
+    public BookingRepository(BookingDbContext context)
     {
-        _filePath = Path.Combine(
-            AppContext.BaseDirectory,
-            "bookings.json");
+        _context = context ?? throw new ArgumentNullException(nameof(context));
     }
 
+    /// <summary>
+    /// Load all bookings from the SQLite database and map to domain Seat objects.
+    /// Records are ordered by Row then SeatNumber.
+    /// </summary>
     public List<Seat> Load()
     {
-        if (!File.Exists(_filePath))
+        var entities = _context.Bookings
+                               .AsNoTracking()
+                               .OrderBy(b => b.Row)
+                               .ThenBy(b => b.SeatNumber)
+                               .ToList();
+
+        var seats = new List<Seat>(entities.Count);
+
+        foreach (var e in entities)
         {
-            return new List<Seat>();
+            seats.Add(new Seat(
+                e.Row,
+                e.SeatNumber,
+                e.CustomerName,
+                e.CustomerAge,
+                e.BookingTime));
         }
+
+        return seats;
+    }
+
+    /// <summary>
+    /// Replace all BookingEntity records in the database with the provided snapshot of Seat objects.
+    /// This method uses a transaction to ensure atomicity.
+    /// </summary>
+    public void Save(IEnumerable<Seat> seats)
+    {
+        using var transaction = _context.Database.BeginTransaction();
 
         try
         {
-            var json = File.ReadAllText(_filePath);
+            // Remove existing records (snapshot replacement strategy)
+            _context.Bookings.RemoveRange(_context.Bookings);
+            _context.SaveChanges();
 
-            if (string.IsNullOrWhiteSpace(json))
+            // Map Seat -> BookingEntity
+            var entities = seats.Select(s => new BookingEntity
             {
-                return new List<Seat>();
+                Row = s.Row,
+                SeatNumber = s.SeatNumber,
+                CustomerName = s.CustomerName,
+                CustomerAge = s.CustomerAge,
+                BookingTime = s.BookingTime
+            }).ToList();
+
+
+            if (entities.Count > 0)
+            {
+                _context.Bookings.AddRange(entities);
+                _context.SaveChanges();
             }
 
-            return JsonSerializer.Deserialize<List<Seat>>(json)
-                   ?? new List<Seat>();
+            transaction.Commit();
         }
-        catch (JsonException)
+        catch
         {
-            return new List<Seat>();
+            // Ensure we rollback on failure and let the error propagate
+            try
+            {
+                transaction.Rollback();
+            }
+            catch
+            {
+                // Ignore rollback exceptions; original exception will be rethrown
+            }
+
+            throw;
         }
-    }
-
-    public void Save(IEnumerable<Seat> seats)
-    {
-        var options = new JsonSerializerOptions
-        {
-            WriteIndented = true
-        };
-
-        var json = JsonSerializer.Serialize(seats, options);
-
-        File.WriteAllText(_filePath, json);
     }
 }
