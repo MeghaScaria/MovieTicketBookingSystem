@@ -12,7 +12,7 @@ public sealed class BookingDbContextFactory : IDesignTimeDbContextFactory<Bookin
         var optionsBuilder = new DbContextOptionsBuilder<BookingDbContext>();
 
         // Use the same connection string used at runtime; keep it local to the project.
-        optionsBuilder.UseSqlite("Data Source=TicketBooking.db");
+        optionsBuilder.UseSqlite(DatabaseConfig.ConnectionString);
 
         return new BookingDbContext(optionsBuilder.Options);
     }

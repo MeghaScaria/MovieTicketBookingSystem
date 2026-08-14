@@ -4,11 +4,9 @@ using Microsoft.Extensions.DependencyInjection;
 // Configure dependency injection and EF Core SQLite DbContext.
 var services = new ServiceCollection();
 
-// Connection string for local SQLite database
-var connectionString = "Data Source=TicketBooking.db";
-
+// Configure DbContext using a deterministic connection string from DatabaseConfig
 services.AddDbContext<BookingDbContext>(options =>
-    options.UseSqlite(connectionString));
+    options.UseSqlite(DatabaseConfig.ConnectionString));
 
 // Register repository and service with scoped lifetime.
 services.AddScoped<BookingRepository>();
@@ -21,6 +19,10 @@ using var serviceProvider = services.BuildServiceProvider();
 
 // Create a scope for the application's services and run the console UI.
 using var scope = serviceProvider.CreateScope();
+
+// Ensure database schema is applied using migrations before running the app.
+var db = scope.ServiceProvider.GetRequiredService<BookingDbContext>();
+db.Database.Migrate();
 
 var homeView = scope.ServiceProvider.GetRequiredService<HomeView>();
 homeView.Run();
